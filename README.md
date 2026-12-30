@@ -324,3 +324,5 @@ jobs:
 [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/OrbitKit-io/fastlane-plugin-app_accessibility/issues/new/choose) · [Security policy](SECURITY.md) · [Code of conduct](https://github.com/OrbitKit-io/.github/blob/main/CODE_OF_CONDUCT.md)
 
 An independent, community-maintained fastlane plugin from [OrbitKit](https://orbitkit.io). Released under the [MIT license](LICENSE).
+
+<p align="center"><strong>Made with 🌲🌲🌲 in Cascadia</strong></p>
