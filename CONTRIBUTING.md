@@ -26,6 +26,18 @@ gem build fastlane-plugin-app_accessibility.gemspec --strict
 
 Include offline tests and update the examples when changing the configuration format. Tests use synthetic records and require no Apple credentials. Keep check mode read-only and validate all configured devices before any mutation.
 
+## OrbitKit review
+
+Run Danger against your committed branch from the repository root with Ruby 3.3. Use your upstream remote in place of `origin` if you work from a fork.
+
+```sh
+git fetch origin main
+BUNDLE_GEMFILE=.github/review/Gemfile bundle install
+BUNDLE_GEMFILE=.github/review/Gemfile bundle exec danger dry_run --base=origin/main --head=HEAD
+```
+
+RuboCop checks Ruby files for lint and security issues. Fix those findings before merging. Danger also suggests tests, changelog entries and README updates when relevant. These reminders are advisory. The Actions summary includes details for all PRs. Internal branches also get a single updated comment, except for Dependabot.
+
 ## Where to start
 
 | Change | File under lib/fastlane/plugin/app_accessibility |

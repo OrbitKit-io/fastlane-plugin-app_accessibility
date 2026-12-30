@@ -1,0 +1,80 @@
+name: OrbitKit review
+on: pull_request
+permissions:
+  contents: read
+concurrency:
+  group: danger-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: OrbitKit Danger
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BUNDLE_GEMFILE: .github/review/Gemfile
+    outputs:
+      files: ${{ steps.review.outputs.files }}
+      issues: ${{ steps.review.outputs.issues }}
+      notes: ${{ steps.review.outputs.notes }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - id: review
+        name: Check Ruby and review changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          env -u GITHUB_ACTION bundle exec danger dry_run --base="$BASE" --head=HEAD
+          grep -qx 'issues=0' "$GITHUB_OUTPUT"
+
+  # Never check out or execute contributor code with a write token.
+  comment:
+    name: OrbitKit review note
+    needs: lint
+    if: >-
+      !cancelled() && github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]' && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Keep one comment per pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+          RESULT: ${{ needs.lint.result }}
+          FILES: ${{ needs.lint.outputs.files }}
+          ISSUES: ${{ needs.lint.outputs.issues }}
+          NOTES: ${{ needs.lint.outputs.notes }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/issues"
+          marker='<!-- orbitkit-danger -->'
+          id=$(gh api --paginate "$endpoint/$PR/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- orbitkit-danger -->"))) | .id' | head -1)
+          title="Review needs attention"
+          if [[ "$RESULT" == success ]]; then title="Lint passed"; fi
+          detail="Open the workflow log for details."
+          if [[ "$FILES/$ISSUES/$NOTES" =~ ^[0-9]+/[0-9]+/[0-9]+$ ]]; then
+            detail="Files checked **$FILES** · Lint findings **$ISSUES** · Review reminders **$NOTES**"
+          fi
+          body=$(cat <<MARKDOWN
+          $marker
+          ### <img src="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/docs/orbitkit.png" width="24" alt=""> OrbitKit · $title
+
+          $detail
+
+          [View Danger review]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · [Contributor guide]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/CONTRIBUTING.md)
+          MARKDOWN
+          )
+          if [[ -n "$id" ]]; then
+            gh api --silent -X PATCH "$endpoint/comments/$id" -f body="$body"
+          else
+            gh api --silent -X POST "$endpoint/$PR/comments" -f body="$body"
+          fi

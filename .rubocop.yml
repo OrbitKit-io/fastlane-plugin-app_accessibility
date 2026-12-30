@@ -1,0 +1,12 @@
+AllCops:
+  TargetRubyVersion: 3.2
+  NewCops: enable
+  Include:
+    - "**/*.rb"
+    - "**/*.gemspec"
+    - "**/Gemfile"
+    - "**/Fastfile"
+    - Dangerfile
+  Exclude:
+    - "vendor/**/*"
+    - "doc/**/*"
