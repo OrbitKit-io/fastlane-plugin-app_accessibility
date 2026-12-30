@@ -1,5 +1,6 @@
 # OrbitKit · App Accessibility for fastlane
 
+[![RubyGems version](https://img.shields.io/gem/v/fastlane-plugin-app_accessibility)](https://rubygems.org/gems/fastlane-plugin-app_accessibility)
 [![Test](https://github.com/OrbitKit-io/fastlane-plugin-app_accessibility/actions/workflows/test.yml/badge.svg)](https://github.com/OrbitKit-io/fastlane-plugin-app_accessibility/actions/workflows/test.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -7,13 +8,13 @@ Manage [App Store Accessibility Nutrition Labels](https://developer.apple.com/he
 
 ## Install
 
-Use Ruby 3.2 or later with Bundler and fastlane 2.232.1 or later. To install directly from GitHub, add this line to your project's `fastlane/Pluginfile`.
+Use Ruby 3.2 or later with Bundler and fastlane 2.232.1 or later. From your project root, install the [OrbitKit plugin from RubyGems](https://rubygems.org/gems/fastlane-plugin-app_accessibility).
 
-```ruby
-gem "fastlane-plugin-app_accessibility", github: "OrbitKit-io/fastlane-plugin-app_accessibility", tag: "v0.1.0"
+```sh
+bundle exec fastlane add_plugin app_accessibility
 ```
 
-Ensure your Gemfile includes `eval_gemfile "fastlane/Pluginfile"`, then run `bundle install`. Commit the lockfile. Once the gem is available on RubyGems, you can instead run `bundle exec fastlane add_plugin app_accessibility`.
+Commit your Gemfile, fastlane/Pluginfile and Gemfile.lock so your team and CI use the same version.
 
 ## Start offline
 
