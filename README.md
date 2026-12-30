@@ -9,7 +9,7 @@
 
 **Review App Store Accessibility Nutrition Labels in a pull request.** Keep a JSON checklist for each device family, compare it with App Store Connect, and publish the draft your team reviewed. Built by [OrbitKit](https://orbitkit.io).
 
-[Install](#install) · [Try it offline](#try-it-offline) · [Connect to Apple](#connect-to-apple) · [Action reference](docs/actions.md) · [CI example](examples/check.yml) · [Release notes](CHANGELOG.md)
+[Install](#install) · [Try it offline](#try-it-offline) · [Connect to Apple](#connect-to-apple) · [Action reference](#action-reference) · [Checklist](#record-the-review) · [Reports](#read-the-report) · [CI](#use-it-in-ci) · [Troubleshooting](#troubleshooting) · [Release notes](CHANGELOG.md)
 
 ## What changes on the App Store?
 
@@ -48,15 +48,24 @@ bundle exec fastlane add_plugin app_accessibility
 
 Commit `Gemfile`, `Gemfile.lock` and `fastlane/Pluginfile` together. Run `bundle install` on other machines.
 
+Both actions support fastlane’s `ios` and `mac` platforms. A lane’s platform does not select the device families. The checklist does.
+
+To update an existing installation, run `bundle update fastlane-plugin-app_accessibility` and review the lockfile changes. To see help for the version installed in your project, run
+
+```sh
+bundle exec fastlane action generate_app_accessibility
+bundle exec fastlane action upload_app_accessibility
+```
+
 ## Try it offline
 
-Generate a checklist for the device families your app supports. No Apple account is needed.
+From your app’s project root, generate a checklist once. No Apple account is needed.
 
 ```sh
 bundle exec fastlane run generate_app_accessibility families:IPHONE,IPAD,MAC
 ```
 
-The generator creates [fastlane/accessibility_declarations.json](examples/accessibility_declarations.json) and refuses to overwrite it. Omit `families` for iPhone and iPad. Choose from `IPHONE`, `IPAD`, `MAC`, `APPLE_WATCH`, `APPLE_TV` and `VISION`.
+Open `fastlane/accessibility_declarations.json` and review each device separately. Commit your checklist so reviewers can see exactly which claims change. Keep generated reports out of source control.
 
 To reproduce the comparison above, clone this repository, run `bundle install`, then run the [offline example](examples/preview.rb).
 
@@ -64,9 +73,34 @@ To reproduce the comparison above, clone this repository, run `bundle install`, 
 bundle exec ruby examples/preview.rb
 ```
 
-### Record the review
+## Record the review
 
-Each feature begins as `null` (unreviewed). Record `true` for supported or `false` for unsupported after testing common tasks on that device. Keep the field names exactly as generated.
+Here is a complete, valid **check** input for the opening example. VoiceOver has been reviewed on iPhone. The remaining eight decisions are open.
+
+```json
+{
+  "devices": {
+    "IPHONE": {
+      "supportsVoiceover": true,
+      "supportsVoiceControl": null,
+      "supportsLargerText": null,
+      "supportsDarkInterface": null,
+      "supportsDifferentiateWithoutColorAlone": null,
+      "supportsSufficientContrast": null,
+      "supportsReducedMotion": null,
+      "supportsCaptions": null,
+      "supportsAudioDescriptions": null
+    }
+  },
+  "accessibilityUrl": null
+}
+```
+
+- **Devices** — Include at least one of `IPHONE`, `IPAD`, `MAC`, `APPLE_TV`, `APPLE_WATCH` or `VISION`. Use the exact uppercase names in JSON. Omitted families are untouched. Removing a family from the file leaves its remote declarations in place.
+- **Features** — Include all nine keys exactly once per family. Set `true` for supported or `false` for unsupported after evaluating common tasks. Use literal JSON booleans. A `null` decision is allowed only in `check` and is excluded from comparisons. Both write modes require decisions for every configured family.
+- **Accessibility URL** — Optionally set `accessibilityUrl` to a full HTTPS address with a host and no embedded credentials, such as `https://example.org/accessibility`. Omit it or leave it `null` to skip URL comparison and preserve the current value. The plugin has no URL removal operation.
+
+Only `devices` and `accessibilityUrl` are accepted at the top level. Keep review notes in the pull request. See the [default two-family checklist](examples/accessibility_declarations.json).
 
 <details>
 <summary>All nine Apple feature keys</summary>
@@ -87,17 +121,40 @@ Each feature begins as `null` (unreviewed). Record `true` for supported or `fals
 
 ## Connect to Apple
 
-Copy the [example lane](examples/Fastfile) into your Fastfile. The lane authenticates with [app_store_connect_api_key](https://docs.fastlane.tools/actions/app_store_connect_api_key/) and calls the plugin.
+Set these variables in the environment running fastlane. The example reads them explicitly. You can use your own variable names in your Fastfile.
+
+| Variable | Value |
+| --- | --- |
+| `ASC_APP_ID` | The app’s numeric Apple ID as a string, such as `"1234567890"`. A bundle identifier will fail validation. |
+| `ASC_KEY_ID` | Key ID for an App Store Connect team API key with access to the app and the requested operation. |
+| `ASC_ISSUER_ID` | Issuer ID for that team. |
+| `ASC_KEY_CONTENT` | Base64 encoding of the entire private `.p8` file. Treat this value like the original key. |
+
+Keep the key settings in a secret manager. Never commit a key or paste it into an issue. Copy this [complete example](examples/Fastfile) into `fastlane/Fastfile`. If you already have an iOS platform block, add just the lane inside it.
 
 ```ruby
-upload_app_accessibility(
-  app_id: ENV.fetch("ASC_APP_ID"),
-  mode: options.fetch(:mode, "check"),
-  report_path: "artifacts/accessibility-report.json"
-)
+default_platform(:ios)
+
+platform :ios do
+  desc "Compare, stage or publish reviewed accessibility declarations"
+  lane :accessibility do |options|
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_CONTENT"),
+      is_key_content_base64: true
+    )
+    upload_app_accessibility(
+      app_id: ENV.fetch("ASC_APP_ID"),
+      mode: options.fetch(:mode, "check"),
+      config_path: "fastlane/accessibility_declarations.json",
+      report_path: "artifacts/accessibility-report.json"
+    )
+  end
+end
 ```
 
-Set `ASC_APP_ID` to the app’s numeric Apple ID. Keep `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_CONTENT` in your secret manager. The example expects a base64-encoded team API key. Never commit a signing key or paste credentials into an issue.
+The upload action reads the active Spaceship token, including in read-only mode. Run [app_store_connect_api_key](https://docs.fastlane.tools/actions/app_store_connect_api_key/) in the same lane with token setup enabled. The plugin refreshes an expired token before a request.
 
 ### From review to release
 
@@ -108,17 +165,143 @@ Set `ASC_APP_ID` to the app’s numeric Apple ID. Keep `ASC_KEY_ID`, `ASC_ISSUER
 > [!WARNING]
 > A configured HTTPS `accessibilityUrl` changes the app-wide URL on publish even when no labels change. Leave it null to keep the current URL. Apple processes writes individually. If a request fails, run check again before retrying.
 
-## Use it in CI
+## Action reference
 
-The [GitHub Actions workflow](examples/check.yml) runs a read-only comparison on demand and uploads an internal JSON report. The action also returns a Ruby hash. Use it to enforce a team policy, such as requiring a complete review before release.
+All options are strings. Relative paths resolve from the project root when fastlane runs an action. When opening a returned path in Ruby inside `fastlane/Fastfile`, use `File.expand_path(path, "..")` for a standard project layout, or pass absolute paths throughout.
+
+### generate_app_accessibility
+
+Create a new checklist offline. The action creates parent directories and opens a new file with owner-only permissions. It refuses to overwrite existing work. To add a device later, generate a separate template and copy the new family into the reviewed file.
+
+```ruby
+path = generate_app_accessibility(
+  families: "APPLE_TV,VISION",
+  config_path: "tmp/new-families.json"
+)
+```
+
+| Option | Default | Behavior |
+| --- | --- | --- |
+| `families` | `"IPHONE,IPAD"` | Comma-separated list. The generator trims whitespace and uppercases each name. Empty, unknown and duplicate entries fail. |
+| `config_path` | `"fastlane/accessibility_declarations.json"` | Destination for the new checklist. |
+
+Returns the output path as a Ruby `String`. All feature values and the URL start as `null`. Keep generation out of recurring release lanes.
+
+### upload_app_accessibility
+
+Compare the checklist with App Store Connect, optionally stage or publish, and return a Ruby `Hash` with string keys. The shortest read-only call after authentication is
 
 ```ruby
 report = upload_app_accessibility(app_id: ENV.fetch("ASC_APP_ID"))
+```
+
+| Option | Default | Behavior |
+| --- | --- | --- |
+| `app_id` | **Required** | Numeric Apple ID for the target app, supplied as a string. |
+| `config_path` | `"fastlane/accessibility_declarations.json"` | Existing [checklist](#record-the-review) to read. |
+| `mode` | `"check"` | Accepts exactly `"check"`, `"draft"` or `"publish"`. |
+| `report_path` | Omitted | Write the returned report as formatted JSON after success. Creates parent directories and replaces an existing report. Must be separate from the checklist. |
+
+#### How the plugin decides what to write
+
+`check` always reads remote declarations without changing them. For each configured family, the two write modes compare all nine flags against the file.
+
+| Remote state | `draft` | `publish` |
+| --- | --- | --- |
+| No draft, published values match | Skip | Skip |
+| No draft, published values differ or are missing | Create a draft | Stop before writing |
+| Draft matches | Skip | Publish the draft |
+| Draft differs, even if published values match | Replace the draft’s flags | Stop before writing |
+
+The plugin plans all families before writing. Review any edits made in App Store Connect before staging again. Each declaration response must match the expected device, state and flags. A changed URL is sent last during publication. There is no automatic rollback or retry.
+
+## Read the report
+
+The return value and optional JSON file have the same structure. In the opening output, `draft=false` means there is no draft and `published=true` means a published record exists. Neither value describes VoiceOver support.
+
+| Field | Meaning |
+| --- | --- |
+| `mode` | Requested mode. |
+| `devices` | Map keyed by configured device family. Each entry has the fields below. |
+| `urlChanged` | Present when a URL is configured. Compares the requested URL with the value **before** writes. |
+| `urlUpdated` | Present and true only after a successful URL update. |
+
+| Field inside each device | Meaning |
+| --- | --- |
+| `published` and `draft` | Feature maps from Apple **before** the run’s writes, or `null` for a missing declaration. |
+| `desired` | Feature map from the local checklist, including any undecided values. |
+| `unreviewed` | Array of feature keys still set to `null`. An empty array means every feature has a decision. |
+| `verified` | Appears only for a declaration written and verified in this run. Either `"DRAFT"` or `"PUBLISHED"`. |
+
+Run `check` again to capture a fresh snapshot after publication. A failed run can leave a previous report on disk. Only consume an artifact from a successful run.
+
+### Lane context
+
+Since v0.2.0 each action clears its own path at the start and sets it after successfully writing the file. The contents stay out of lane context.
+
+| Key in `lane_context` | Value |
+| --- | --- |
+| `SharedValues::APP_ACCESSIBILITY_CONFIG_PATH` | Path returned by the generator. |
+| `SharedValues::APP_ACCESSIBILITY_REPORT_PATH` | Saved report path. Unset when `report_path` is omitted. |
+
+```ruby
+path = lane_context[SharedValues::APP_ACCESSIBILITY_REPORT_PATH]
+UI.message("Report saved to #{path}") if path
+```
+
+## Use it in CI
+
+The default comparison succeeds even when flags differ or reviews are incomplete. To block a release on missing decisions, use this read-only check after authentication in a separate review lane.
+
+```ruby
+report = upload_app_accessibility(
+  app_id: ENV.fetch("ASC_APP_ID"),
+  mode: "check",
+  report_path: "artifacts/accessibility-report.json"
+)
 pending = report.fetch("devices").select { |_, device| device.fetch("unreviewed").any? }
 UI.user_error!("Review required for #{pending.keys.join(', ')}") if pending.any?
 ```
 
-Starting in 0.2.0, later steps can retrieve the generated checklist and report paths through [fastlane lane context](docs/actions.md#lane-context). Only paths are shared automatically.
+<details>
+<summary>GitHub Actions workflow for the original Fastfile</summary>
+
+Save this as `.github/workflows/accessibility.yml`. Set `ASC_APP_ID` as a repository variable and the three key settings as secrets. Run it manually on `main` from the Actions tab. Only use trusted code with these credentials. The report includes unpublished decisions, so check who can download workflow artifacts before enabling uploads.
+
+```yaml
+name: Check accessibility labels
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - run: bundle exec fastlane ios accessibility mode:check
+        env:
+          ASC_APP_ID: ${{ vars.ASC_APP_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: accessibility-report
+          path: artifacts/accessibility-report.json
+          if-no-files-found: error
+          retention-days: 7
+```
+
+[Download the workflow](examples/check.yml)
+
+</details>
 
 ## Troubleshooting
 
@@ -128,6 +311,11 @@ Starting in 0.2.0, later steps can retrieve the generated checklist and report p
 | Apple rejects authentication | Run the API key action first in the same lane. Confirm the key can access this app. |
 | A draft is stale | Compare the remote draft with the reviewed file. Resolve edits, stage again and inspect the result. |
 | A feature is unreviewed | Finish that device’s evaluation. Avoid filling unknown fields with false to unblock publication. |
+| The generator refuses to overwrite a file | Reuse your existing checklist or choose a new `config_path`. |
+| Validation fails | Check the family spelling, nine exact feature keys, boolean types and HTTPS URL. Use the generated template as a reference. |
+| Multiple declarations or an incomplete response | The plugin stops on duplicate states or more pages of results. Inspect App Store Connect before proceeding. |
+| A write times out or verification fails | Run `check` against the same app and checklist. Review what changed before retrying. Earlier writes may have succeeded. |
+| No JSON report appears | Supply a writable `report_path` distinct from the checklist and confirm the action completed. |
 
 ## Project resources
 
