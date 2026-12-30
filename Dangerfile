@@ -30,15 +30,14 @@ notes.each { |note| warn(note) }
 findings.first(20).each { |finding| failure(finding) }
 
 if ENV["GITHUB_STEP_SUMMARY"]
-  File.open(ENV.fetch("GITHUB_STEP_SUMMARY"), "a") do |io|
-    io.puts "## #{heading}", "", summary, ""
-    notes.each { |note| io.puts "- #{note}" }
-    # Indent diagnostics as literal code so source text cannot inject markup.
-    findings.each { |finding| io.puts "", "    #{finding.gsub(/\s+/, ' ')}" }
-  end
+  logo = "https://raw.githubusercontent.com/OrbitKit-io/fastlane-plugin-app_accessibility/main/docs/orbitkit.png"
+  lines = [%(<img src="#{logo}" width="32" alt="">), "## #{heading}", "", summary, ""]
+  notes.each { |note| lines << "- #{note}" }
+  # Indent diagnostics as literal code so source text cannot inject markup.
+  findings.each { |finding| lines << "" << "    #{finding.gsub(/\s+/, ' ')}" }
+  File.write(ENV.fetch("GITHUB_STEP_SUMMARY"), lines.join("\n") + "\n", mode: "a")
 end
 if ENV["GITHUB_OUTPUT"]
-  File.open(ENV.fetch("GITHUB_OUTPUT"), "a") do |io|
-    io.puts "issues=#{findings.size}", "notes=#{notes.size}", "files=#{files.size}"
-  end
+  counts = "issues=#{findings.size}\nnotes=#{notes.size}\nfiles=#{files.size}\n"
+  File.write(ENV.fetch("GITHUB_OUTPUT"), counts, mode: "a")
 end
