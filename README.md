@@ -1,10 +1,18 @@
-# OrbitKit · App Accessibility for fastlane
+<p align="center">
+  <a href="https://orbitkit.io"><img src="docs/orbitkit.png" width="80" height="80" alt="OrbitKit"></a>
+</p>
+
+<h1 align="center">App Accessibility for fastlane</h1>
+
+<p align="center">An open-source plugin by <a href="https://orbitkit.io">OrbitKit</a></p>
 
 [![RubyGems version](https://img.shields.io/gem/v/fastlane-plugin-app_accessibility)](https://rubygems.org/gems/fastlane-plugin-app_accessibility)
 [![Test](https://github.com/OrbitKit-io/fastlane-plugin-app_accessibility/actions/workflows/test.yml/badge.svg)](https://github.com/OrbitKit-io/fastlane-plugin-app_accessibility/actions/workflows/test.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Manage [App Store Accessibility Nutrition Labels](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels/) from your fastlane workflow. Keep decisions in version control, review changes by device and publish the exact drafts you approved. Built by [OrbitKit](https://orbitkit.io).
+Manage [App Store Accessibility Nutrition Labels](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels/) from your fastlane workflow. Keep decisions in version control, review changes by device and publish the exact drafts you approved.
+
+[Action reference](docs/actions.md) · [Example Fastfile](examples/Fastfile) · [CI workflow](examples/check.yml) · [Report an issue](https://github.com/OrbitKit-io/fastlane-plugin-app_accessibility/issues)
 
 ## Install
 

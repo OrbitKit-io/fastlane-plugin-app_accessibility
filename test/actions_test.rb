@@ -29,3 +29,22 @@ class ActionsTest < Minitest::Test
     end
   end
 end
+
+class PluginDiscoveryTest < Minitest::Test
+  def test_fastlane_help
+    [Fastlane::Actions::GenerateAppAccessibilityAction, Fastlane::Actions::UploadAppAccessibilityAction].each do |action|
+      assert_equal :app_store_connect, action.category
+      assert_includes Fastlane::Action::RETURN_TYPES, action.return_type
+      refute_empty action.return_value
+      refute_empty action.details
+      refute_empty action.example_code
+    end
+  end
+
+  def test_registry_links
+    spec = Gem::Specification.load(File.expand_path("../fastlane-plugin-app_accessibility.gemspec", __dir__))
+    assert_equal spec.homepage, spec.metadata.fetch("homepage_uri")
+    assert_equal "#{spec.homepage}/blob/v#{spec.version}/docs/actions.md", spec.metadata.fetch("documentation_uri")
+    assert_includes spec.files, "docs/actions.md"
+  end
+end

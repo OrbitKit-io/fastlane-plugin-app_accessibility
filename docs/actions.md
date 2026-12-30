@@ -1,0 +1,57 @@
+# OrbitKit App Accessibility · Action reference
+
+[Install](../README.md#install) · [Fastfile](../examples/Fastfile) · [GitHub Actions](../examples/check.yml) · [Apple’s evaluation criteria](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels/)
+
+## generate_app_accessibility
+
+Create an [unreviewed configuration](../examples/accessibility_declarations.json) offline. This action creates missing directories and refuses to overwrite a file.
+
+```ruby
+generate_app_accessibility(families: "IPHONE,IPAD,MAC")
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| families | IPHONE,IPAD | Comma-separated device families. Also accepts MAC, APPLE_TV, APPLE_WATCH and VISION. |
+| config_path | fastlane/accessibility_declarations.json | Destination relative to the project root. |
+
+Returns the path as a string. Test all common tasks on each device, then replace every unreviewed feature with a boolean. Leave accessibilityUrl null to keep the existing URL.
+
+## upload_app_accessibility
+
+Authenticate with fastlane’s [app_store_connect_api_key](https://docs.fastlane.tools/actions/app_store_connect_api_key/) in the same lane. Start with a read-only comparison.
+
+```ruby
+report = upload_app_accessibility(
+  app_id: ENV.fetch("ASC_APP_ID"),
+  report_path: "artifacts/accessibility.json"
+)
+
+report.fetch("devices").each do |family, device|
+  UI.message("#{family} has #{device.fetch('unreviewed').size} unreviewed features")
+end
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| app_id | Required | Numeric Apple ID as a string, distinct from the bundle identifier. |
+| mode | check | One of check, draft or publish. |
+| config_path | fastlane/accessibility_declarations.json | Local review decisions. |
+| report_path | Omitted | Optional output file, separate from the configuration. |
+
+The returned hash and optional JSON file contain the mode and a devices map. Each entry includes the draft and published values before changes, desired values and unreviewed keys. Missing declarations appear as null. Successful writes include the verified state.
+
+### Release sequence
+
+1. Run check to compare local decisions with Apple. Differences alone do not fail CI.
+2. Run draft once all nine flags for every configured family are reviewed. Inspect the resulting drafts in App Store Connect.
+3. Run publish explicitly to change the live listing. A stale draft blocks the plan before writes. The app-wide HTTPS accessibilityUrl can change even if the labels already match.
+
+Writes are separate requests. If a request fails, inspect the current state with check before retrying. Keep reports and credentials private.
+
+## Terminal help
+
+```sh
+bundle exec fastlane action generate_app_accessibility
+bundle exec fastlane action upload_app_accessibility
+```

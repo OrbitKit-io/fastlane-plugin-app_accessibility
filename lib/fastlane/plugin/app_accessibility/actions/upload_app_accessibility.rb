@@ -4,6 +4,30 @@ require_relative "../helper/declarations"
 module Fastlane
   module Actions
     class UploadAppAccessibilityAction < Action
+      def self.description
+        "Inspect, stage or publish Accessibility Nutrition Labels per device family"
+      end
+
+      def self.category
+        :app_store_connect
+      end
+
+      def self.details
+        "Run app_store_connect_api_key first. Check is read-only. Draft stages reviewed booleans. Publish requires matching drafts for changes and can update the accessibility URL."
+      end
+
+      def self.example_code
+        ['upload_app_accessibility(app_id: ENV.fetch("ASC_APP_ID"), mode: "check", report_path: "artifacts/accessibility.json")']
+      end
+
+      def self.return_value
+        "Report containing mode and per-device draft, published, desired and unreviewed feature values"
+      end
+
+      def self.return_type
+        :hash
+      end
+
       def self.run(params)
         token = Spaceship::ConnectAPI.token
         UI.user_error!("Run app_store_connect_api_key first") unless token
@@ -27,10 +51,6 @@ module Fastlane
           FastlaneCore::ConfigItem.new(key: :mode, description: "check, draft or publish", default_value: "check"),
           FastlaneCore::ConfigItem.new(key: :report_path, description: "Output JSON report path", optional: true)
         ]
-      end
-
-      def self.description
-        "Inspect, stage or publish Accessibility Nutrition Labels per device family"
       end
 
       def self.authors
