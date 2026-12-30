@@ -1,0 +1,19 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Compare, stage or publish reviewed accessibility declarations"
+  lane :accessibility do |options|
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_CONTENT"),
+      is_key_content_base64: true
+    )
+    upload_app_accessibility(
+      app_id: ENV.fetch("ASC_APP_ID"),
+      mode: options.fetch(:mode, "check"),
+      config_path: "fastlane/accessibility_declarations.json",
+      report_path: "artifacts/accessibility-report.json"
+    )
+  end
+end

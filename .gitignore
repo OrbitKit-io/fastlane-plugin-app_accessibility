@@ -1,0 +1,9 @@
+.bundle/
+vendor/
+*.gem
+Gemfile.lock
+.env*
+*.p8
+*.pem
+report.xml
+accessibility-report.json

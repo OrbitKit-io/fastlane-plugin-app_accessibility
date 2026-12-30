@@ -1,0 +1,30 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        ruby: ['3.2', '3.3', '3.4']
+    env:
+      FASTLANE_OPT_OUT: '1'
+      FASTLANE_SKIP_UPDATE_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - run: bundle exec ruby -e 'Dir["test/*_test.rb"].sort.each { |path| require_relative path }'
+      - run: |
+          bundle exec fastlane run generate_app_accessibility config_path:generated.json
+          diff examples/accessibility_declarations.json generated.json
+          gem build fastlane-plugin-app_accessibility.gemspec --strict

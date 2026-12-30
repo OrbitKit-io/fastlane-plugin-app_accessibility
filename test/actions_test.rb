@@ -1,0 +1,31 @@
+require "minitest/autorun"
+require "tmpdir"
+require "fastlane"
+require "spaceship"
+require "fastlane/plugin/app_accessibility"
+
+class ActionsTest < Minitest::Test
+  def test_generate_check_and_protect_config
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "nested", "labels.json")
+      report = File.join(dir, "report.json")
+      generate = Fastlane::Actions::GenerateAppAccessibilityAction
+      upload = Fastlane::Actions::UploadAppAccessibilityAction
+      generate.run(config_path: path, families: "mac, iphone")
+      assert_raises(FastlaneCore::Interface::FastlaneError) { generate.run(config_path: path, families: "ipad") }
+      client = Fastlane::AppAccessibility::Declarations.new(nil, "123")
+      Spaceship::ConnectAPI.stub(:token, Object.new) do
+        Fastlane::AppAccessibility::Declarations.stub(:new, client) do
+          client.stub(:request, []) do
+            input = { config_path: path, app_id: "123", mode: "check" }
+            assert_raises(FastlaneCore::Interface::FastlaneError) { upload.run(input.merge(report_path: path)) }
+            result = upload.run(input.merge(report_path: report))
+            assert_equal result, JSON.parse(File.read(report))
+            assert_equal %w[MAC IPHONE], result["devices"].keys
+            assert_equal 9, result.dig("devices", "MAC", "unreviewed").size
+          end
+        end
+      end
+    end
+  end
+end

@@ -1,0 +1,27 @@
+{
+  "devices": {
+    "IPHONE": {
+      "supportsVoiceover": null,
+      "supportsVoiceControl": null,
+      "supportsLargerText": null,
+      "supportsDarkInterface": null,
+      "supportsDifferentiateWithoutColorAlone": null,
+      "supportsSufficientContrast": null,
+      "supportsReducedMotion": null,
+      "supportsCaptions": null,
+      "supportsAudioDescriptions": null
+    },
+    "IPAD": {
+      "supportsVoiceover": null,
+      "supportsVoiceControl": null,
+      "supportsLargerText": null,
+      "supportsDarkInterface": null,
+      "supportsDifferentiateWithoutColorAlone": null,
+      "supportsSufficientContrast": null,
+      "supportsReducedMotion": null,
+      "supportsCaptions": null,
+      "supportsAudioDescriptions": null
+    }
+  },
+  "accessibilityUrl": null
+}
