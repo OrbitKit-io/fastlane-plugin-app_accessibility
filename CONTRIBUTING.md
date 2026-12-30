@@ -2,7 +2,17 @@
 
 Open an issue with your Ruby and fastlane versions, the expected behavior and a minimal reproduction. Use invented app IDs and redacted responses. Never attach API keys, bearer tokens, customer data or private reports.
 
-Use Ruby 3.3 and Bundler. Fork the repository and run these commands from the checkout.
+## GitHub Flow
+
+1. Fork the repository if you lack write access. Create a short-lived branch from the latest `main`, for example `git switch -c fix/report-path`.
+2. Make one focused change, add tests and run the checks below. Push your branch with `git push -u origin HEAD`.
+3. Open a pull request against `main`. Explain the user impact, how you tested it and any compatibility concerns. Use a draft PR for early feedback.
+4. Address feedback on the same branch. Resolve conversations and bring the branch up to date with `main`. All required checks must pass on the latest revision.
+5. A maintainer squash-merges the PR. GitHub removes merged branches in this repository. Sync your local `main` before starting another change.
+
+## Local checks
+
+Use Ruby 3.3 and Bundler. Run these commands from the checkout.
 
 ```sh
 bundle install
@@ -31,4 +41,4 @@ Use a focused pull request with the behavior change, tests and any compatibility
 
 ## Maintainers
 
-Update VERSION and CHANGELOG.md together. After CI passes on main, publish a GitHub release tagged v followed by the exact gem version. The release workflow reruns tests, verifies the tag and pushes via RubyGems trusted publishing. Configure the publisher for OrbitKit-io/fastlane-plugin-app_accessibility, release.yml and the rubygems environment. For the first push, create a pending publisher and set RUBYGEMS_OWNER_ID to the publisher account’s numeric ID. Clear that variable after the first push. To retry an unpublished version, dispatch release.yml against its original tag.
+Update VERSION and CHANGELOG.md together. After CI passes on the merged commit on `main`, publish a GitHub release from that commit tagged `v` followed by the exact gem version. Version tags cannot be moved or deleted. Only `v*` tags can deploy to the `rubygems` environment. The release workflow reruns tests, verifies the tag and pushes via RubyGems trusted publishing. Configure the publisher for OrbitKit-io/fastlane-plugin-app_accessibility, release.yml and the rubygems environment. For the first push, create a pending publisher and set RUBYGEMS_OWNER_ID to the publisher account’s numeric ID. Clear that variable after the first push. To retry an unpublished version, dispatch release.yml against its original tag.
