@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Share generated checklist and report paths with subsequent fastlane steps.
+- Add an offline comparison example, inline API documentation and a guide for contributors.
+- Separate configuration validation, HTTP transport and declaration reconciliation. Existing actions and JSON formats remain compatible.
+- Include the security policy, version-specific release notes and OrbitKit support contact in the package.
+
 ## 0.1.1
 
 - Provide the RubyGems homepage field used by fastlane plugin search.

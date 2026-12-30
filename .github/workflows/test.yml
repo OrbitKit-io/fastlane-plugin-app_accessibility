@@ -24,7 +24,13 @@ jobs:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
       - run: bundle exec ruby -e 'Dir["test/*_test.rb"].sort.each { |path| require_relative path }'
-      - run: |
+      - name: Check public API documentation
+        shell: bash
+        run: |
+          bundle exec yard stats --fail-on-warning --list-undoc | tee coverage.txt
+          grep -F '100.00% documented' coverage.txt
+      - name: Verify the example and build the gem
+        run: |
           bundle exec fastlane run generate_app_accessibility config_path:generated.json
           diff examples/accessibility_declarations.json generated.json
           gem build fastlane-plugin-app_accessibility.gemspec --strict

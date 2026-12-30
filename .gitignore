@@ -7,3 +7,6 @@ Gemfile.lock
 *.pem
 report.xml
 accessibility-report.json
+.yardoc/
+/doc/
+/artifacts/

@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>OrbitKit · App Accessibility for fastlane</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d19;color:#f6f8ff;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+main{position:relative;isolation:isolate;overflow:hidden;width:1280px;height:640px;padding:68px 78px;background:radial-gradient(ellipse 56% 130% at 87% 62%,#172955,transparent),#080d19}
+main:before{content:"";position:absolute;inset:0;background:radial-gradient(#95bfff44 1px, transparent 1.3px) 0 0/27px 27px;mask-image:linear-gradient(100deg,transparent 31%,black);z-index:-2}
+header{display:flex;align-items:center;gap:14px;font-size:32px;letter-spacing:-1px;font-weight:650}
+header img{width:54px;height:54px}
+h1{font-size:88px;line-height:1.02;letter-spacing:-3px;margin:70px 0 0;font-weight:750}
+h1 span{color:#aab7ff}
+p{font-size:28px;color:#bbc9e1;letter-spacing:-.6px}
+svg{position:absolute;right:-74px;top:0;z-index:-1}
+footer{position:absolute;bottom:61px;display:flex;align-items:center;gap:18px;font:600 18px Menlo,monospace;color:#9cdcff}
+footer i{font-style:normal;color:#8192b4}
+.banner{height:420px;padding:45px 65px}
+.banner h1{margin-top:38px;font-size:78px}
+.banner p{font-size:26px;margin-top:22px}
+.banner svg{width:580px;height:580px;top:-80px;right:-6px}
+.banner footer{display:none}
+.access-mark,.banner .social-mark{display:none}
+.banner .access-mark{display:inline}
+</style>
+<main>
+<header><img src="../orbitkit.png" alt="">OrbitKit</header>
+<h1>App Accessibility<br><span>for fastlane</span></h1>
+<p>App Store Accessibility Nutrition Labels</p>
+<footer>check <i>→</i> draft <i>→</i> publish</footer>
+<svg width="660" height="640" viewBox="-330 -320 660 640" fill="none" aria-hidden="true">
+<defs>
+ <linearGradient id="ring" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#129fff"/><stop offset=".55" stop-color="#6570ff"/><stop offset="1" stop-color="#ca5efc"/></linearGradient>
+ <linearGradient id="tile" x2=".85" y2="1"><stop stop-color="#416cff"/><stop offset="1" stop-color="#7153de"/></linearGradient>
+ <filter id="blur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="24"/></filter>
+</defs>
+<g transform="rotate(-29)">
+<ellipse rx="412" ry="206" stroke="#91b5ff" opacity=".28"/>
+<ellipse rx="365" ry="163" stroke="#91b5ff" opacity=".38"/>
+<ellipse rx="304" ry="122" stroke="url(#ring)" stroke-width="4"/>
+<circle cx="-304" r="11" fill="#339fff"/><circle cx="263" cy="-61" r="12" fill="#c66dff"/>
+<circle cx="-219" cy="-130" r="6" fill="#adc6ff"/><circle cx="219" cy="130" r="6" fill="#adc6ff"/>
+</g>
+<rect x="-117" y="-117" width="234" height="234" rx="62" fill="#4157ee" filter="url(#blur)"/>
+<rect x="-117" y="-117" width="234" height="234" rx="62" fill="url(#tile)" stroke="#aabaff" stroke-width="2"/>
+<g class="access-mark" fill="white">
+<circle r="87" fill="none" stroke="white" stroke-width="9"/>
+<circle cy="-49" r="14"/>
+<path d="M-55 -31 Q0 -18 55 -31 Q66 -30 58 -19 L17 -8 Q10 -6 13 10 L32 54 Q33 65 20 61 L0 25 L-20 61 Q-33 65 -32 54 L-13 10 Q-10 -6 -17 -8 L-58 -19 Q-66 -30 -55 -31Z"/>
+</g>
+<g class="social-mark" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="14">
+<circle cy="-57" r="17" fill="white" stroke="none"/>
+<path d="M-61 -27 Q0 -6 61 -27 M0 -15 V10 L-34 66 M0 10 L34 66"/>
+</g>
+<circle cx="98" cy="91" r="47" fill="#6aefc6" stroke="#101c42" stroke-width="8"/>
+<path d="M79 91 l13 13 25 -27" stroke="#0d3540" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"/>
+</svg>
+</main>

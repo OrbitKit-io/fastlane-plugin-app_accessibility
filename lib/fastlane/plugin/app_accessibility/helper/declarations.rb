@@ -1,53 +1,46 @@
-require "net/http"
-require "json"
+require_relative "configuration"
+require_relative "requests"
 
 module Fastlane
   module AppAccessibility
+    # Compare and reconcile one app’s accessibility declarations.
     class Declarations
+      include Configuration
+      include Requests
 
+      # App Store Connect resource type and endpoint.
       RESOURCE = "accessibilityDeclarations"
-      FEATURES = %w[
-        supportsVoiceover supportsVoiceControl supportsLargerText supportsDarkInterface
-        supportsDifferentiateWithoutColorAlone supportsSufficientContrast supportsReducedMotion
-        supportsCaptions supportsAudioDescriptions
-      ].freeze
-      FAMILIES = %w[IPHONE IPAD MAC APPLE_TV APPLE_WATCH VISION].freeze
-      CONFIG = "fastlane/accessibility_declarations.json"
 
+      # Generate an offline template using the same rules as fastlane.
+      # @param families [Array<String>] Device family identifiers.
+      # @return [Hash] A new configuration ready for review.
       def self.template(families)
-        names = families.map { |name| name.strip.upcase }
-        raise "Duplicate device families" unless names.uniq == names
-        devices = names.to_h { |family| [family, FEATURES.to_h { |key| [key, nil] }] }
-        config = { "devices" => devices, "accessibilityUrl" => nil }
-        validate!(config, "check")
-        config
+        Configuration.template(families)
       end
 
+      # Check a configuration without contacting Apple.
+      # @param config [Hash] Parsed JSON configuration.
+      # @param mode [String] One of check, draft or publish.
+      # @return [nil] On successful validation.
+      # @see Configuration.validate!
+      def self.validate!(config, mode)
+        Configuration.validate!(config, mode)
+      end
+
+      # @param token [Spaceship::ConnectAPI::Token] Refreshable API token.
+      # @param app_id [String, Integer] Numeric App Store Connect app identifier.
+      # @raise [RuntimeError] If the identifier is not numeric.
       def initialize(token, app_id)
         @token = token
         @app_id = app_id.to_s
         raise "Expected a numeric App Store app ID" unless @app_id.match?(/\A\d+\z/)
       end
 
-      def self.validate!(config, mode)
-        raise "Expected check, draft or publish" unless %w[check draft publish].include?(mode)
-        raise "Unexpected configuration keys" unless config.is_a?(Hash) && (config.keys - %w[devices accessibilityUrl]).empty?
-        devices = config.fetch("devices")
-        raise "Missing device declarations" unless devices.is_a?(Hash) && !devices.empty?
-        devices.each do |family, flags|
-          raise "Unknown device family #{family}" unless FAMILIES.include?(family)
-          raise "Expected all nine flags for #{family}" unless flags.is_a?(Hash) && flags.keys.sort == FEATURES.sort
-          flags.each do |key, value|
-            next if [true, false].include?(value) || (mode == "check" && value.nil?)
-            raise "Review #{family} #{key} and set a boolean before writing"
-          end
-        end
-        url = config["accessibilityUrl"]
-        return if url.nil?
-        uri = URI.parse(url)
-        raise "Expected an HTTPS accessibility URL" unless uri.is_a?(URI::HTTPS) && uri.host && !uri.userinfo
-      end
-
+      # Plan all device changes before writing. Apple applies each write separately.
+      # @param config [Hash] Desired declarations and optional HTTPS accessibility URL.
+      # @param mode [String] Read-only check by default, draft to stage or publish to go live.
+      # @return [Hash] Original states, desired flags, unreviewed keys and verified writes.
+      # @raise [RuntimeError] On stale drafts, invalid decisions or unexpected API responses.
       def sync(config, mode: "check")
         self.class.validate!(config, mode)
         report = { "mode" => mode, "devices" => {} }
@@ -59,51 +52,9 @@ module Fastlane
         end
         rows = request("apps/#{@app_id}/#{RESOURCE}", query: { "filter[state]" => "DRAFT,PUBLISHED", "limit" => 200 })
         # Plan every family before writing. Never publish an unreviewed or stale draft.
-        plans = config.fetch("devices").map do |family, flags|
-          current = rows.select { |row| row.dig("attributes", "deviceFamily") == family }
-          draft = find_state(current, "DRAFT")
-          live = find_state(current, "PUBLISHED")
-          entry = report["devices"][family] = {
-            "published" => live&.fetch("attributes")&.slice(*FEATURES),
-            "draft" => draft&.fetch("attributes")&.slice(*FEATURES),
-            "desired" => flags,
-            "unreviewed" => flags.keys.select { |key| flags[key].nil? }
-          }
-          puts "#{family} draft=#{!draft.nil?} published=#{!live.nil?} unreviewed=#{entry['unreviewed'].size}"
-          %w[published draft].each do |state|
-            next unless entry[state]
-            flags.each do |key, target|
-              old = entry[state][key]
-              puts "  #{state} #{key}: #{old.inspect} -> #{target}" unless target.nil? || old == target
-            end
-          end
-          puts "  New declaration" unless draft || live
-          next if mode == "check"
-          next if !draft && matches?(live, flags)
-          if mode == "publish"
-            raise "Stage and verify the exact #{family} draft first" unless matches?(draft, flags)
-          elsif matches?(draft, flags)
-            next
-          end
-          [family, flags, draft]
-        end.compact
-
+        plans = plan_changes(config.fetch("devices"), rows, mode, report)
         plans.each do |family, flags, draft|
-          if draft
-            attributes = mode == "publish" ? flags.merge("publish" => true) : flags
-            id = draft.fetch("id")
-            result = request("#{RESOURCE}/#{id}", method: Net::HTTP::Patch,
-                             data: { type: RESOURCE, id: id, attributes: attributes })
-          else
-            result = request(RESOURCE, method: Net::HTTP::Post, data: {
-              type: RESOURCE, attributes: flags.merge("deviceFamily" => family),
-              relationships: { app: { data: { type: "apps", id: @app_id } } }
-            })
-          end
-          state = mode == "publish" ? "PUBLISHED" : "DRAFT"
-          unless result.dig("attributes", "state") == state && result.dig("attributes", "deviceFamily") == family && matches?(result, flags)
-            raise "Unexpected App Store response for #{family}. Check declarations before retrying."
-          end
+          state = write_declaration(family, flags, draft, mode)
           report["devices"][family]["verified"] = state
           puts "#{family} verified #{state}"
         end
@@ -118,22 +69,58 @@ module Fastlane
 
       private
 
-      def request(path, method: Net::HTTP::Get, query: {}, data: nil)
-        uri = URI("https://api.appstoreconnect.apple.com/v1/#{path}")
-        uri.query = URI.encode_www_form(query) unless query.empty?
-        @token.refresh! if @token.expired?
-        call = method.new(uri)
-        call["Authorization"] = "Bearer #{@token.text}"
-        call["Content-Type"] = "application/json"
-        call.body = JSON.generate({ data: data }) if data
-        response = Net::HTTP.start(uri.host, 443, use_ssl: true, open_timeout: 15, read_timeout: 60) { |http| http.request(call) }
-        raise "Empty response for #{path}" if response.body.to_s.empty?
-        result = JSON.parse(response.body)
-        unless response.is_a?(Net::HTTPSuccess)
-          raise "App Store Connect #{response.code} #{Array(result['errors']).map { |e| e['detail'] || e['code'] }.join(', ')}"
+      def plan_changes(devices, rows, mode, report)
+        devices.filter_map do |family, flags|
+          current = rows.select { |row| row.dig("attributes", "deviceFamily") == family }
+          draft = find_state(current, "DRAFT")
+          live = find_state(current, "PUBLISHED")
+          entry = report["devices"][family] = {
+            "published" => live&.fetch("attributes")&.slice(*FEATURES),
+            "draft" => draft&.fetch("attributes")&.slice(*FEATURES),
+            "desired" => flags,
+            "unreviewed" => flags.keys.select { |key| flags[key].nil? }
+          }
+          print_comparison(family, entry, flags)
+          next if mode == "check"
+          next if !draft && matches?(live, flags)
+          if mode == "publish"
+            raise "Stage and verify the exact #{family} draft first" unless matches?(draft, flags)
+          elsif matches?(draft, flags)
+            next
+          end
+          [family, flags, draft]
         end
-        raise "Incomplete response for #{path}" if result.dig("links", "next")
-        result.fetch("data")
+      end
+
+      def print_comparison(family, entry, flags)
+        puts "#{family} draft=#{!entry["draft"].nil?} published=#{!entry["published"].nil?} unreviewed=#{entry['unreviewed'].size}"
+        %w[published draft].each do |state|
+          next unless entry[state]
+          flags.each do |key, target|
+            old = entry[state][key]
+            puts "  #{state} #{key}: #{old.inspect} -> #{target}" unless target.nil? || old == target
+          end
+        end
+        puts "  New declaration" unless entry["draft"] || entry["published"]
+      end
+
+      def write_declaration(family, flags, draft, mode)
+        if draft
+          attributes = mode == "publish" ? flags.merge("publish" => true) : flags
+          id = draft.fetch("id")
+          result = request("#{RESOURCE}/#{id}", method: Net::HTTP::Patch,
+                           data: { type: RESOURCE, id: id, attributes: attributes })
+        else
+          result = request(RESOURCE, method: Net::HTTP::Post, data: {
+            type: RESOURCE, attributes: flags.merge("deviceFamily" => family),
+            relationships: { app: { data: { type: "apps", id: @app_id } } }
+          })
+        end
+        state = mode == "publish" ? "PUBLISHED" : "DRAFT"
+        unless result.dig("attributes", "state") == state && result.dig("attributes", "deviceFamily") == family && matches?(result, flags)
+          raise "Unexpected App Store response for #{family}. Check declarations before retrying."
+        end
+        state
       end
 
       def find_state(rows, state)
@@ -145,7 +132,6 @@ module Fastlane
       def matches?(row, flags)
         row && row.fetch("attributes").slice(*FEATURES) == flags
       end
-
     end
   end
 end

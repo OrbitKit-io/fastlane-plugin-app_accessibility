@@ -55,3 +55,19 @@ Writes are separate requests. If a request fails, inspect the current state with
 bundle exec fastlane action generate_app_accessibility
 bundle exec fastlane action upload_app_accessibility
 ```
+
+## Lane context
+
+Since 0.2.0, successful actions expose paths for later steps in the same lane. Each action clears its own previous path before running. A check without a report path leaves the report key unset.
+
+| SharedValues key | Set by | Value |
+| --- | --- | --- |
+| APP_ACCESSIBILITY_CONFIG_PATH | generate_app_accessibility | Path of the newly created checklist |
+| APP_ACCESSIBILITY_REPORT_PATH | upload_app_accessibility | Path of the JSON file after a successful write |
+
+```ruby
+path = lane_context[SharedValues::APP_ACCESSIBILITY_REPORT_PATH]
+UI.message("Report saved to #{path}") if path
+```
+
+The return value from upload_app_accessibility remains the report hash. Use it directly in the calling lane. The plugin keeps its contents out of shared lane context.

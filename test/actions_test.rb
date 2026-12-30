@@ -11,8 +11,13 @@ class ActionsTest < Minitest::Test
       report = File.join(dir, "report.json")
       generate = Fastlane::Actions::GenerateAppAccessibilityAction
       upload = Fastlane::Actions::UploadAppAccessibilityAction
+      context = Fastlane::Actions.lane_context
+      config_key = Fastlane::Actions::SharedValues::APP_ACCESSIBILITY_CONFIG_PATH
+      report_key = Fastlane::Actions::SharedValues::APP_ACCESSIBILITY_REPORT_PATH
       generate.run(config_path: path, families: "mac, iphone")
+      assert_equal path, context[config_key]
       assert_raises(FastlaneCore::Interface::FastlaneError) { generate.run(config_path: path, families: "ipad") }
+      assert_nil context[config_key]
       client = Fastlane::AppAccessibility::Declarations.new(nil, "123")
       Spaceship::ConnectAPI.stub(:token, Object.new) do
         Fastlane::AppAccessibility::Declarations.stub(:new, client) do
@@ -20,6 +25,9 @@ class ActionsTest < Minitest::Test
             input = { config_path: path, app_id: "123", mode: "check" }
             assert_raises(FastlaneCore::Interface::FastlaneError) { upload.run(input.merge(report_path: path)) }
             result = upload.run(input.merge(report_path: report))
+            assert_equal report, context[report_key]
+            upload.run(input)
+            assert_nil context[report_key]
             assert_equal result, JSON.parse(File.read(report))
             assert_equal %w[MAC IPHONE], result["devices"].keys
             assert_equal 9, result.dig("devices", "MAC", "unreviewed").size
