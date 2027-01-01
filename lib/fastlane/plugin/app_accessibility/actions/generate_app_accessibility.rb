@@ -24,7 +24,7 @@ module Fastlane
 
       # @return [String] Operational guidance for fastlane help.
       def self.details
-        "Create a new JSON file with unreviewed values for every feature. Runs offline and never replaces an existing file."
+        "Create a new JSON file with unreviewed values for every feature Apple offers on each device. Runs offline and never replaces an existing file."
       end
 
       # @return [Array<String>] Fastfile examples safe to try before publishing.

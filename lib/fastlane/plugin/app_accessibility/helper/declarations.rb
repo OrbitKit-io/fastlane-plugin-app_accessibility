@@ -52,7 +52,8 @@ module Fastlane
         end
         rows = request("apps/#{@app_id}/#{RESOURCE}", query: { "filter[state]" => "DRAFT,PUBLISHED", "limit" => 200 })
         # Plan every family before writing. Never publish an unreviewed or stale draft.
-        plans = plan_changes(config.fetch("devices"), rows, mode, report)
+        devices = config.fetch("devices").to_h { |family, flags| [family, flags.slice(*Configuration.features(family))] }
+        plans = plan_changes(devices, rows, mode, report)
         plans.each do |family, flags, draft|
           state = write_declaration(family, flags, draft, mode)
           report["devices"][family]["verified"] = state
@@ -75,8 +76,8 @@ module Fastlane
           draft = find_state(current, "DRAFT")
           live = find_state(current, "PUBLISHED")
           entry = report["devices"][family] = {
-            "published" => live&.fetch("attributes")&.slice(*FEATURES),
-            "draft" => draft&.fetch("attributes")&.slice(*FEATURES),
+            "published" => live&.fetch("attributes")&.slice(*flags.keys),
+            "draft" => draft&.fetch("attributes")&.slice(*flags.keys),
             "desired" => flags,
             "unreviewed" => flags.keys.select { |key| flags[key].nil? }
           }
@@ -130,7 +131,7 @@ module Fastlane
       end
 
       def matches?(row, flags)
-        row && row.fetch("attributes").slice(*FEATURES) == flags
+        row && row.fetch("attributes").slice(*flags.keys) == flags
       end
     end
   end

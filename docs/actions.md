@@ -15,7 +15,7 @@ generate_app_accessibility(families: "IPHONE,IPAD,MAC")
 | families | IPHONE,IPAD | Comma-separated device families. Also accepts MAC, APPLE_TV, APPLE_WATCH and VISION. |
 | config_path | fastlane/accessibility_declarations.json | Destination relative to the project root. |
 
-Returns the path as a string. Test all common tasks on each device, then replace every unreviewed feature with a boolean. Leave accessibilityUrl null to keep the existing URL.
+Returns the path as a string. The checklist includes the features Apple offers on each device. Mac has no Larger Text label, and Apple TV and Apple Watch have no Voice Control label. Test all common tasks on each device, then replace every unreviewed feature with a boolean. Leave accessibilityUrl null to keep the existing URL.
 
 ## upload_app_accessibility
 
@@ -44,8 +44,8 @@ The returned hash and optional JSON file contain the mode and a devices map. Eac
 ### Release sequence
 
 1. Run check to compare local decisions with Apple. Differences alone do not fail CI.
-2. Run draft once all nine flags for every configured family are reviewed. Inspect the resulting drafts in App Store Connect.
-3. Run publish explicitly to change the live listing. A stale draft blocks the plan before writes. The app-wide HTTPS accessibilityUrl can change even if the labels already match.
+2. Run draft once every flag for every configured family is reviewed. Inspect the resulting drafts in App Store Connect.
+3. Run publish explicitly to change the live listing. Each device needs a live version of the app on the App Store. A stale draft blocks the plan before writes. The app-wide HTTPS accessibilityUrl can change even if the labels already match.
 
 Writes are separate requests. If a request fails, inspect the current state with check before retrying. Keep reports and credentials private.
 
