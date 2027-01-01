@@ -98,7 +98,7 @@ Here is a complete, valid **check** input for the opening example. VoiceOver has
 }
 ```
 
-- **Devices** — Include at least one of `IPHONE`, `IPAD`, `MAC`, `APPLE_TV`, `APPLE_WATCH` or `VISION`. Use the exact uppercase names in JSON. Omitted families are untouched. Removing a family from the file leaves its remote declarations in place.
+- **Devices** — Include at least one of `IPHONE`, `IPAD`, `MAC`, `APPLE_TV`, `APPLE_WATCH` or `VISION`. Use the exact uppercase names in JSON. Leave out `MAC` and `VISION` if your app only runs there as an iPhone or iPad app, because [Apple shows your iPhone or iPad labels](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels/). Omitted families are untouched. Removing a family from the file leaves its remote declarations in place.
 - **Features** — Include every key Apple offers on that device. That’s nine on iPhone, iPad and Apple Vision Pro, and eight on Mac, Apple TV and Apple Watch. The generator writes the right list for each. Set `true` for supported or `false` for unsupported after evaluating common tasks. Use literal JSON booleans. A `null` decision is allowed only in `check` and is excluded from comparisons. Both write modes require decisions for every configured family.
 - **Accessibility URL** — Optionally set `accessibilityUrl` to a full HTTPS address with a host and no embedded credentials, such as `https://example.org/accessibility`. Omit it or leave it `null` to skip URL comparison and preserve the current value. The plugin has no URL removal operation.
 
@@ -163,7 +163,7 @@ The upload action reads the active Spaceship token, including in read-only mode.
 ### From review to release
 
 1. **Compare** with `bundle exec fastlane ios accessibility`. Differences alone do not fail the lane.
-2. **Stage** with `bundle exec fastlane ios accessibility mode:draft`. Inspect each device family in App Store Connect.
+2. **Stage** with `bundle exec fastlane ios accessibility mode:draft`. Inspect each device family in App Store Connect. The plugin’s tests use a stand-in for Apple’s API, not a live account, so don’t skip this before your first publish.
 3. **Publish** with `bundle exec fastlane ios accessibility mode:publish` after approval. This affects the live listing.
 
 > [!WARNING]

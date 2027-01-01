@@ -144,7 +144,7 @@ class AccessibilityTest
     client = Stub.new([])
     assert_raises(RuntimeError) { Declarations.new(nil, "com.example.app") }
     assert_raises(RuntimeError) { client.sync(@config, mode: "push") }
-    ["http://example.org", "https://user@example.org"].each do |url|
+    ["http://example.org", "https://user@example.org", "https:///example.org"].each do |url|
       assert_raises(RuntimeError) { client.sync(@config.merge("accessibilityUrl" => url), mode: "draft") }
     end
     assert_raises(RuntimeError) { Stub.new([row("DRAFT"), row("DRAFT")]).sync(@config, mode: "publish") }
