@@ -4,10 +4,10 @@
 
 [![RubyGems version](https://img.shields.io/gem/v/fastlane-plugin-app_accessibility?color=7357db&label=RubyGems)](https://rubygems.org/gems/fastlane-plugin-app_accessibility)
 [![Test suite](https://github.com/OrbitKit-io/fastlane-plugin-app_accessibility/actions/workflows/test.yml/badge.svg)](https://github.com/OrbitKit-io/fastlane-plugin-app_accessibility/actions/workflows/test.yml)
-[![Ruby 3.2 and later](https://img.shields.io/badge/Ruby-3.2%2B-b53741)](#install)
+[![Ruby 3.3 and later](https://img.shields.io/badge/Ruby-3.3%2B-b53741)](#install)
 [![MIT license](https://img.shields.io/badge/license-MIT-187d65)](LICENSE)
 
-**Review App Store Accessibility Nutrition Labels in a pull request.** Keep a JSON checklist for each device family, compare it with App Store Connect, and publish the draft your team reviewed. Built by [OrbitKit](https://orbitkit.io).
+**Review App Store Accessibility Nutrition Labels in a pull request.** Keep a JSON checklist for each device family, compare it with App Store Connect, and publish only a draft that matches the file. Built by [OrbitKit](https://orbitkit.io).
 
 [Install](#install) · [Try it offline](#try-it-offline) · [Connect to Apple](#connect-to-apple) · [Action reference](#action-reference) · [Checklist](#record-the-review) · [Reports](#read-the-report) · [CI](#use-it-in-ci) · [Troubleshooting](#troubleshooting) · [Release notes](CHANGELOG.md)
 
@@ -35,12 +35,14 @@ The live label still says `false`. Your team can review the change now and finis
 | **draft** | Stage changed families after every configured feature has a decision. | Drafts only |
 | **publish** | Verify every required draft matches the file before sending the first update. Skip matching live records without a draft. | Live labels and optional accessibility URL |
 
+Apple publishes labels only for devices that have a live version of your app on the App Store. You can change a published label later, but Apple only lets you delete drafts.
+
 > [!IMPORTANT]
 > Your team evaluates the app against [Apple’s accessibility criteria](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels/). The plugin manages the declarations. It cannot test your app or certify accessibility.
 
 ## Install
 
-Use Ruby 3.2 or later, Bundler and a project with fastlane 2.232.1 or later in the 2.x series. From the project root, run
+Use Ruby 3.3 or later, Bundler and a project with fastlane 2.232.1 or later in the 2.x series. fastlane 2.243 and later need Ruby 3.3. With Ruby 3.2, Bundler installs an older fastlane. From the project root, run
 
 ```sh
 bundle exec fastlane add_plugin app_accessibility
@@ -96,26 +98,28 @@ Here is a complete, valid **check** input for the opening example. VoiceOver has
 }
 ```
 
-- **Devices** — Include at least one of `IPHONE`, `IPAD`, `MAC`, `APPLE_TV`, `APPLE_WATCH` or `VISION`. Use the exact uppercase names in JSON. Omitted families are untouched. Removing a family from the file leaves its remote declarations in place.
-- **Features** — Include all nine keys exactly once per family. Set `true` for supported or `false` for unsupported after evaluating common tasks. Use literal JSON booleans. A `null` decision is allowed only in `check` and is excluded from comparisons. Both write modes require decisions for every configured family.
+- **Devices** — Include at least one of `IPHONE`, `IPAD`, `MAC`, `APPLE_TV`, `APPLE_WATCH` or `VISION`. Use the exact uppercase names in JSON. Leave out `MAC` and `VISION` if your app only runs there as an iPhone or iPad app, because [Apple shows your iPhone or iPad labels](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels/). Omitted families are untouched. Removing a family from the file leaves its remote declarations in place.
+- **Features** — Include every key Apple offers on that device. That’s nine on iPhone, iPad and Apple Vision Pro, and eight on Mac, Apple TV and Apple Watch. The generator writes the right list for each. Set `true` for supported or `false` for unsupported after evaluating common tasks. Use literal JSON booleans. A `null` decision is allowed only in `check` and is excluded from comparisons. Both write modes require decisions for every configured family.
 - **Accessibility URL** — Optionally set `accessibilityUrl` to a full HTTPS address with a host and no embedded credentials, such as `https://example.org/accessibility`. Omit it or leave it `null` to skip URL comparison and preserve the current value. The plugin has no URL removal operation.
 
 Only `devices` and `accessibilityUrl` are accepted at the top level. Keep review notes in the pull request. See the [default two-family checklist](examples/accessibility_declarations.json).
 
 <details>
-<summary>All nine Apple feature keys</summary>
+<summary>All nine Apple feature keys and the devices that have them</summary>
 
-| Feature | JSON field |
-| --- | --- |
-| VoiceOver | supportsVoiceover |
-| Voice Control | supportsVoiceControl |
-| Larger Text | supportsLargerText |
-| Dark Interface | supportsDarkInterface |
-| Differentiate Without Color Alone | supportsDifferentiateWithoutColorAlone |
-| Sufficient Contrast | supportsSufficientContrast |
-| Reduced Motion | supportsReducedMotion |
-| Captions | supportsCaptions |
-| Audio Descriptions | supportsAudioDescriptions |
+| Feature | JSON field | Devices |
+| --- | --- | --- |
+| VoiceOver | supportsVoiceover | All |
+| Voice Control | supportsVoiceControl | All except Apple TV and Apple Watch |
+| Larger Text | supportsLargerText | All except Mac |
+| Dark Interface | supportsDarkInterface | All |
+| Differentiate Without Color Alone | supportsDifferentiateWithoutColorAlone | All |
+| Sufficient Contrast | supportsSufficientContrast | All |
+| Reduced Motion | supportsReducedMotion | All |
+| Captions | supportsCaptions | All |
+| Audio Descriptions | supportsAudioDescriptions | All |
+
+The list comes from [Apple’s compatibility table](https://developer.apple.com/documentation/appstoreconnectapi/configuring-accessibility-declarations). App Store Connect refuses a feature the device doesn’t have, whatever its value.
 
 </details>
 
@@ -159,7 +163,7 @@ The upload action reads the active Spaceship token, including in read-only mode.
 ### From review to release
 
 1. **Compare** with `bundle exec fastlane ios accessibility`. Differences alone do not fail the lane.
-2. **Stage** with `bundle exec fastlane ios accessibility mode:draft`. Inspect each device family in App Store Connect.
+2. **Stage** with `bundle exec fastlane ios accessibility mode:draft`. Inspect each device family in App Store Connect. The plugin’s tests use a stand-in for Apple’s API, not a live account, so don’t skip this before your first publish.
 3. **Publish** with `bundle exec fastlane ios accessibility mode:publish` after approval. This affects the live listing.
 
 > [!WARNING]
@@ -204,7 +208,7 @@ report = upload_app_accessibility(app_id: ENV.fetch("ASC_APP_ID"))
 
 #### How the plugin decides what to write
 
-`check` always reads remote declarations without changing them. For each configured family, the two write modes compare all nine flags against the file.
+`check` always reads remote declarations without changing them. For each configured family, the two write modes compare every flag Apple offers on that device against the file.
 
 | Remote state | `draft` | `publish` |
 | --- | --- | --- |
@@ -312,14 +316,16 @@ jobs:
 | A draft is stale | Compare the remote draft with the reviewed file. Resolve edits, stage again and inspect the result. |
 | A feature is unreviewed | Finish that device’s evaluation. Avoid filling unknown fields with false to unblock publication. |
 | The generator refuses to overwrite a file | Reuse your existing checklist or choose a new `config_path`. |
-| Validation fails | Check the family spelling, nine exact feature keys, boolean types and HTTPS URL. Use the generated template as a reference. |
+| Validation fails | Check the family spelling, the exact feature keys for that device, boolean types and HTTPS URL. Use the generated template as a reference. |
+| Apple has no label for that device | Delete the line from that device. Mac has no Larger Text label. Apple TV and Apple Watch have no Voice Control label. |
+| Apple refuses to publish a device | Confirm that the app has a live version on the App Store for that device. |
 | Multiple declarations or an incomplete response | The plugin stops on duplicate states or more pages of results. Inspect App Store Connect before proceeding. |
 | A write times out or verification fails | Run `check` against the same app and checklist. Review what changed before retrying. Earlier writes may have succeeded. |
 | No JSON report appears | Supply a writable `report_path` distinct from the checklist and confirm the action completed. |
 
 ## Project resources
 
-[API reference](docs/actions.md) · [Apple API](https://developer.apple.com/documentation/appstoreconnectapi/accessibility-declarations) · [Writing about the plugin](docs/media/README.md)
+[Step-by-step tutorial](https://orbitkit.io/blog/app-store-accessibility-labels-fastlane/) · [API reference](docs/actions.md) · [Apple API](https://developer.apple.com/documentation/appstoreconnectapi/accessibility-declarations) · [Writing about the plugin](docs/media/README.md)
 
 [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/OrbitKit-io/fastlane-plugin-app_accessibility/issues/new/choose) · [Security policy](SECURITY.md) · [Code of conduct](https://github.com/OrbitKit-io/.github/blob/main/CODE_OF_CONDUCT.md)
 

@@ -30,7 +30,7 @@ class ActionsTest < Minitest::Test
             assert_nil context[report_key]
             assert_equal result, JSON.parse(File.read(report))
             assert_equal %w[MAC IPHONE], result["devices"].keys
-            assert_equal 9, result.dig("devices", "MAC", "unreviewed").size
+            assert_equal 8, result.dig("devices", "MAC", "unreviewed").size
           end
         end
       end

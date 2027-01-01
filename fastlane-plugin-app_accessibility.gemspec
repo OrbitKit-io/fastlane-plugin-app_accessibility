@@ -8,7 +8,7 @@ Gem::Specification.new do |s|
   s.homepage = "https://github.com/OrbitKit-io/fastlane-plugin-app_accessibility"
   s.license = "MIT"
   s.summary = "Check, stage and publish App Store Accessibility Nutrition Labels with fastlane"
-  s.description = "Manage App Store Accessibility Nutrition Labels with OrbitKit’s fastlane plugin. Generate a JSON checklist, compare all nine accessibility features with App Store Connect, and stage or publish reviewed declarations for each device family. Export a JSON report for CI."
+  s.description = "Manage App Store Accessibility Nutrition Labels with OrbitKit’s fastlane plugin. Generate a JSON checklist, compare it with App Store Connect, and stage or publish the accessibility features Apple offers on each device family. Export a JSON report for CI."
   s.required_ruby_version = ">= 3.2"
   s.files = Dir["lib/**/*.rb"] + %w[
     README.md LICENSE CHANGELOG.md CONTRIBUTING.md SECURITY.md
